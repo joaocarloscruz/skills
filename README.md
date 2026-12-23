@@ -1,195 +1,101 @@
 # Skills
 
-A model-neutral collection of small, composable skills for AI coding agents.
+Twenty skills for coding agents. Each one holds what's easy to get wrong in one area: the lock a migration takes, the required check that passes without running, the test that looks once instead of waiting. The general advice a good model already follows is left out.
 
-The default installation exposes nine portable router skills. Each router selects
-and loads one of 43 generated workflow references, keeping the initial skill list
-small without removing capabilities. Canonical individual skills remain under
-`library/<name>/` for direct installation and maintenance.
+They work in Claude Code, Codex, Cursor and anything else that reads the [Agent Skills](https://agentskills.io) format. How to run a task (plan, build, prove, ship) is a separate plugin, [jstack](https://github.com/joaocarloscruz/jstack).
 
-## Catalog
+## Install
 
-Routers remain flat under `skills/` for broad client and installer compatibility.
-Human-facing topic folders define their workflow membership, and the individual
-portable packages remain flat under `library/`.
+Claude Code, as a plugin that updates:
 
-| Category | Scope |
-| --- | --- |
-| [Planning and discovery](catalog/planning/) | Research, codebase understanding, specifications, and implementation planning |
-| [Software engineering](catalog/engineering/) | APIs, database changes, implementation, migrations, and refactoring |
-| [Frontend](catalog/frontend/) | Interface design, frontend implementation, design systems, accessibility, and browser testing |
-| [Quality and security](catalog/quality-security/) | Debugging, test strategy, reviews, security, CI diagnosis, and interface testing |
-| [Operations and maintenance](catalog/operations/) | Dependencies, performance, releases, and incident response |
-| [Collaboration](catalog/collaboration/) | Handoffs, issue triage, and documentation |
-| [AI engineering](catalog/ai-engineering/) | MCP servers, agent tools, and retrieval evaluation |
-| [Data](catalog/data/) | Dataset analysis, SQL, and data pipelines |
-| [Platform engineering](catalog/platform/) | Containers, observability, and continuous integration |
+```bash
+claude plugin marketplace add joaocarloscruz/skills
+claude plugin install jskills@jskills
+```
 
-## Portability
+Any other agent, or only some of the skills, on Windows, macOS or Linux:
 
-`SKILL.md` and linked, bundled resources form the portable package contract.
-Routers use ordinary progressive disclosure rather than vendor-specific dynamic
-registration, so clients only need to support bundled references. The catalog
-intentionally omits vendor-specific metadata. Optional Python helpers require a
-local Python runtime; their instructions also explain the underlying workflow.
+```bash
+npx skills add joaocarloscruz/skills
+npx skills add joaocarloscruz/skills --skill sql --skill react
+```
 
-## Use
+The agent loads a skill when the request fits. Use one of the two ways, not both, or each skill shows up twice.
 
-Install the nine folders under `skills/` for the complete routed catalog. Install
-an exact folder under `library/` when you want a leaf workflow such as `tdd` to
-appear as a native top-level skill. Discovery and installation paths vary by
-product.
+## The skills
 
-Validate the collection with:
+### Data
+
+| Skill | What it covers |
+|---|---|
+| [database-migrations](skills/database-migrations/SKILL.md) | Changing a live PostgreSQL schema: which statements lock, backfills, the point of no return |
+| [sql](skills/sql/SKILL.md) | Queries that return a believable wrong number, and how to catch them |
+| [data-pipelines](skills/data-pipelines/SKILL.md) | Crash windows, duplicates, late data, backfills |
+
+### Interfaces
+
+| Skill | What it covers |
+|---|---|
+| [api-contracts](skills/api-contracts/SKILL.md) | Retries, idempotency keys, concurrent edits, pagination, changes that look safe |
+| [cli-contracts](skills/cli-contracts/SKILL.md) | stdout, exit codes, prompts without a terminal, subprocess traps on Linux and Windows |
+| [agent-tools](skills/agent-tools/SKILL.md) | Tools and MCP servers a model can use correctly |
+
+### Frontend
+
+| Skill | What it covers |
+|---|---|
+| [ui-design](skills/ui-design/SKILL.md) | Design that doesn't look like every other generated page |
+| [react](skills/react/SKILL.md) | State, effects, races, server and client boundaries, waterfalls |
+| [accessibility](skills/accessibility/SKILL.md) | WCAG 2.2 AA: the task to do and the numbers people get wrong |
+| [playwright](skills/playwright/SKILL.md) | Browser tests that wait for the right thing |
+
+### Running it
+
+| Skill | What it covers |
+|---|---|
+| [containers](skills/containers/SKILL.md) | Layers, secrets, signals, probes |
+| [github-actions](skills/github-actions/SKILL.md) | Injection, permissions, required checks that pass without running |
+| [observability](skills/observability/SKILL.md) | Percentiles, cardinality, alerts worth waking up for |
+| [performance](skills/performance/SKILL.md) | Benchmarks that measure what you think they do |
+| [incidents](skills/incidents/SKILL.md) | Mitigate first, and what to check before each move |
+
+### Keeping it healthy
+
+| Skill | What it covers |
+|---|---|
+| [security-review](skills/security-review/SKILL.md) | Authorization first, then what really protects each sink |
+| [dependency-upgrades](skills/dependency-upgrades/SKILL.md) | Upgrading, auditing and adding packages |
+| [releases](skills/releases/SKILL.md) | Publishing, and recovering when it half-fails |
+| [git-conflicts](skills/git-conflicts/SKILL.md) | Which side is "ours" in a rebase, and the conflicts git misses |
+| [ai-evals](skills/ai-evals/SKILL.md) | Finding out whether a prompt, model, skill or RAG change helped |
+
+## Do they help?
+
+A little, so far. In December 2026 I ran 10 tasks that fit a skill on Claude Sonnet, two of them also on Haiku, once with these skills and once without.
+
+- The answers were mostly the same. The models already knew the lock, the race and the swapped "ours".
+- One answer was better with the skill: it warned that GitHub now blocks `pull_request_target` by default in public repos. That's newer than what the model knows.
+- Skills often didn't load for short questions. Sonnet loaded one in 4 of the 10, Haiku in none of 2.
+
+One run each is too few to prove much. It does say where to spend effort: on facts that changed recently, and on your own systems.
+
+## Changing them
+
+One folder per skill, with everything every run needs in `SKILL.md`. Material only some runs need goes in `references/`, with a line in `SKILL.md` saying when to read it.
+
+A line stays only if it changes what the agent does. To find out, run a real task in a fresh session with the skill and one without. If both come out the same, cut the line or find a harder task. Facts that depend on a version link to the primary source.
 
 ```bash
 python scripts/check.py
+python -m unittest discover -s tests
 ```
 
-This runs package, resource, activation, evidence, generation, and regression
-checks. Installer tests require PowerShell; unavailable capabilities are reported
-as skips. CI requires PowerShell and also validates all 52 packages with the
-official reference validator on Linux and Windows. To run that configuration
-locally with [uv](https://docs.astral.sh/uv/):
+The first checks names, links and size. It can't tell whether a skill helps.
 
-```bash
-uv run --with skills-ref==0.1.1 python scripts/check.py --official --require-powershell
-```
+Claude Code caches the plugin by version, so bump `version` in `.claude-plugin/plugin.json` when you want a change to reach it.
 
-The validator measures the routers' approximate contribution to Codex's initial
-discovery list using a 60-character installed-path allowance. The 8,000-character
-fallback affects initial metadata, not the workflow loaded after routing.
+## Credits
 
-Regenerate and verify router bundles with:
+The text is original. The approach comes from [mattpocock/skills](https://github.com/mattpocock/skills) (write for the agent, prune what it already does), [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) (coverage by engineering area), [anthropics/skills](https://github.com/anthropics/skills) (progressive disclosure) and [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) (React). Each skill links the documentation it relies on.
 
-```bash
-python scripts/build_router_bundles.py
-python scripts/build_router_bundles.py --check
-```
-
-Edit `library/` and the category indexes, then regenerate. The checked-in
-`skills/.generated-files.json` records generated file ownership and hashes. The
-builder refuses to overwrite locally modified generated files or delete unknown
-files. Resolve those conflicts explicitly and commit the updated bundles and
-manifest together. See [the architecture guide](docs/architecture.md).
-
-## Install on Windows
-
-From a local checkout, install the nine routers into Codex with:
-
-```powershell
-.\scripts\install.ps1
-```
-
-The installer uses `$CODEX_HOME\skills` when `CODEX_HOME` is set, otherwise
-`$HOME\.codex\skills`. Its default `Routers` profile provides all workflows
-through hierarchical routing. Its default `Symlink` mode keeps the installation
-connected to this checkout, so a later `git pull` does not require
-reinstallation. Windows may require Developer Mode or an elevated shell to
-create symbolic links.
-
-Inspect both routers and individual workflows, install an individual workflow,
-or install into a different compatible client's skill directory:
-
-```powershell
-.\scripts\install.ps1 -List
-.\scripts\install.ps1 -Skills tdd,domain-modeling
-.\scripts\install.ps1 -Destination "C:\path\to\skills" -Skills review-changes
-```
-
-Use `-Profile Library` to install all 43 individual workflows or `-Profile All`
-to install routers and workflows together. The destination must be outside the
-checkout, must not contain the checkout, and must use a real directory path
-without symlink or junction ancestors.
-
-The installer records ownership in `.skills-install-manifest.json`. `-Prune`
-removes only verified, unchanged owned entries outside the current selection. Locally
-modified copies and unrelated entries survive pruning. Older copies without a
-manifest remain unowned until explicitly replaced; legacy symlinks pointing to
-the exact source in this checkout can be adopted.
-
-Use `-Mode Copy` when symbolic links are unavailable. `-Force` explicitly permits
-replacement of selected destination names, including unrelated content at those
-names. Use `-WhatIf` to preview the plan without writing files. Replacements are
-staged before application and ordinary failures roll back entries and the
-manifest. An unchanged installation is a no-op. Refresh copies after updates:
-
-```powershell
-.\scripts\install.ps1 -Mode Copy -Force -Prune
-```
-
-## Activation regression fixtures
-
-`tests/activation-cases.json` records representative requests and the skills
-that should, and should not, activate. It is a catalog-specific regression
-corpus, not an executed test or cross-model benchmark. The validator checks
-fixture structure, actual router membership, near misses, and explicit no-match
-requests, and requires every router and workflow to be represented. It does not
-run an agent or establish that routing works in a particular model.
-Use the prompts as declared expectations when manually checking a target agent.
-
-[The routing exercise](evals/README.md#metadata-selection-smoke) exports these
-requests without expected answers and scores a recorded model response. This
-tests metadata selection separately from a client's native activation behavior.
-
-Validate the fixture schema and every referenced skill with:
-
-```bash
-python scripts/validate_activation_cases.py
-```
-
-## Evidence and provenance
-
-`evidence/skills.json` records the catalog's current claim boundary. Its default
-classification applies to every individual skill:
-
-- `structural_validation: passed` means deterministic repository and format
-  checks pass.
-- `activation_evidence: fixture-only` means a routing expectation exists but
-  has not been executed across models.
-- `behavioral_evidence: unvalidated` means the repository has no evidence that
-  the skill improves task outcomes over a no-skill baseline.
-- `provenance: original-synthesis` reflects the repository's authorship claim;
-  catalog-level inspiration remains documented in `SOURCES.md`.
-
-The registry also pins reviewed revisions of plausible public alternatives.
-These entries are comparison candidates, not endorsements. Vendor maintenance,
-repository popularity, or inclusion in a benchmark dataset does not by itself
-show that a skill improves performance.
-
-The [latest research review](docs/research-2026-09-20.md) compares widely installed
-skills with this catalog and records demonstrated fixes. The earlier
-[structural review](docs/research-2026-09-12.md) explains the repository design. The
-[complete follow-up review](docs/full-review-2026-09-20.md) records the disposition
-of all 43 workflows, including 35 revised packages and eight retained packages. The
-[evaluation protocol](evals/README.md) describes paired trials against a no-skill
-baseline. Its comparison helper validates recorded results and computes
-task-weighted success differences; it does not run models or establish a winner
-automatically. Stronger registry claims require linked behavioral run files and
-their raw artifacts. No such claim is made for this catalog yet.
-
-The [development smoke harness](evals/smoke/README.md) includes resettable SQL,
-pipeline replay, and tool-write recovery tasks with executable outcome graders.
-Its grader regressions run in normal repository checks; these regressions do
-not call a model or constitute agent task results.
-[The recorded development run](evidence/runs/2026-09-20-development/README.md)
-preserves six real submissions, both conditions' passing outcomes, and the
-model/isolation limits that prevent a claim of measured improvement.
-
-Validate the registry with:
-
-```bash
-python scripts/validate_evidence_registry.py
-```
-
-## Design rules
-
-- Keep each skill focused on one repeatable job.
-- Put triggering language in the frontmatter description.
-- Prefer short instructions and progressive disclosure.
-- Make observations before conclusions; verify before declaring success.
-- Avoid product-specific tool names unless the skill truly requires them.
-- Record upstream inspiration and licenses in `SOURCES.md`.
-- Keep evidence claims and external candidates current in `evidence/skills.json`.
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) before adding or adapting a skill.
+MIT License.

@@ -1,0 +1,8 @@
+{
+  "name": "jskills",
+  "version": "1.0.0",
+  "description": "What's easy to get wrong in 20 engineering areas, from Postgres migrations to flaky browser tests.",
+  "author": { "name": "João Cruz" },
+  "license": "MIT",
+  "keywords": ["skills", "engineering", "reference"]
+}

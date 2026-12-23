@@ -1,0 +1,6 @@
+{
+  "name": "jskills",
+  "owner": { "name": "João Cruz" },
+  "description": "Engineering skills for coding agents.",
+  "plugins": [{ "name": "jskills", "source": "./", "description": "What's easy to get wrong in 20 engineering areas, from Postgres migrations to flaky browser tests." }]
+}
